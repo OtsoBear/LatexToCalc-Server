@@ -3,10 +3,161 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Otso Veisterä</title>
 <link rel="icon" href="/static/bear.ico">
+<style>
+html { background: #fff; }
+body {
+  margin: 0; box-sizing: border-box;
+  min-height: 100vh; min-height: 100dvh;
+  padding: 4vmin;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: #fff; color: #000;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+nav { display: flex; flex-wrap: wrap; gap: 0.4em 1.8em; font-size: clamp(0.95rem, 1.25vw, 1.2rem); }
+a { color: #000; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+a:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+h1 { margin: 0 0 -0.08em -0.04em; font-size: min(9.4vw, 30vh); font-weight: 700; line-height: 0.92; letter-spacing: -0.05em; white-space: nowrap; }
+@media (max-aspect-ratio: 1/1) { h1 { font-size: 16.5vw; white-space: normal; } }
+</style>
 </head>
-<body style="background:#fff;color:#000">
-<p>hello im otso veisterä, you are not me</p>
+<body>
+<nav>
+<a href="https://thetokencompany.com">the token company</a>
+<a href="https://github.com/OtsoBear">github</a>
+<a href="https://www.linkedin.com/in/otso-veistera">linkedin</a>
+<a href="mailto:o@tkn.co">o@tkn.co</a>
+</nav>
+<h1>hello im otso veisterä</h1>
+<script>
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // The page is a sheet of water. The cursor pushes the surface up where it moves,
+  // and a damped wave equation carries that outward as real ripples. Diamonds sit
+  // at fixed, scattered spots and only show while a wave crest is passing through
+  // them, so what moves is the wave, not the diamonds.
+  const P = {
+    c: 520,       // wave speed, px/s
+    fade: 4.5,    // damping per second (bigger = ripples die sooner)
+    push: 0.3,    // how hard the cursor pushes the surface
+    gap: 17,      // px between diamond spots (bigger = sparser)
+    keep: 0.65,   // share of spots that actually hold a diamond
+    size: 4.5,    // biggest diamond, centre to corner, px
+    th: 0.3,      // wave height at which a diamond appears
+    sat: 0.9,     // wave height at which it reaches full size
+  };
+  const CELL = 8, SUB = 1 / 120;   // simulation cell in px, simulation time step in s
+
+  function createWake(w, h) {
+    const s = CELL, nx = Math.ceil(w / s) + 3, ny = Math.ceil(h / s) + 3, n = nx * ny;
+    let u = new Float32Array(n), up = new Float32Array(n), un = new Float32Array(n);
+    const edge = new Float32Array(n);   // soaks up waves at the border so they do not bounce back
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const d = Math.min(i, j, nx - 1 - i, ny - 1 - j);
+      edge[j * nx + i] = d >= 6 ? 1 : 0.8 + 0.2 * (d / 6);
+    }
+    const pts = [];
+    for (let y = P.gap / 2; y < h; y += P.gap) for (let x = P.gap / 2; x < w; x += P.gap) {
+      if (Math.random() > P.keep) continue;
+      const jx = x + (Math.random() - 0.5) * P.gap * 0.9, jy = y + (Math.random() - 0.5) * P.gap * 0.9;
+      pts.push(Math.min(w - 1, Math.max(0, jx)), Math.min(h - 1, Math.max(0, jy)), 0.6 + Math.random() * 0.6);   // keep every spot on the grid
+    }
+
+    function splat(x, y, amt) {
+      const cx = x / s + 1, cy = y / s + 1, i0 = Math.round(cx), j0 = Math.round(cy);
+      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) {
+        if (i < 1 || j < 1 || i >= nx - 1 || j >= ny - 1) continue;
+        const v = Math.exp(-((i - cx) ** 2 + (j - cy) ** 2) / 4.5) * amt;   // a smooth bump; sharp ones leave grid noise behind the wave
+        u[j * nx + i] += v; up[j * nx + i] += v;
+      }
+    }
+    // Raise the surface along the segment the cursor just covered. A hand moving
+    // slower than the waves spreads its push in every direction, so it gets a
+    // stronger push to stay visible.
+    function push(x0, y0, x1, y1, speed) {
+      const d = Math.hypot(x1 - x0, y1 - y0), k = Math.max(1, Math.ceil(d / (s * 0.5)));
+      const amt = P.push * Math.min(3, Math.max(1, P.c / Math.max(speed, 1))) * d / k / s;
+      for (let m = 1; m <= k; m++) splat(x0 + (x1 - x0) * m / k, y0 + (y1 - y0) * m / k, amt);
+    }
+    function step(dt) {
+      const k = (P.c * dt / s) ** 2, f = P.fade * dt, a = 1 / (1 + f), b = 1 - f;
+      for (let j = 1; j < ny - 1; j++) {
+        let o = j * nx + 1;
+        for (let i = 1; i < nx - 1; i++, o++) {
+          const lap = (4 * (u[o - 1] + u[o + 1] + u[o - nx] + u[o + nx]) + u[o - nx - 1] + u[o - nx + 1] + u[o + nx - 1] + u[o + nx + 1] - 20 * u[o]) / 6;
+          un[o] = (2 * u[o] - b * up[o] + k * lap) * a * edge[o];
+        }
+      }
+      const t = up; up = u; u = un; un = t;
+    }
+    function height(x, y) {
+      const fx = x / s + 1, fy = y / s + 1, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j, o = j * nx + i;
+      return (u[o] * (1 - tx) + u[o + 1] * tx) * (1 - ty) + (u[o + nx] * (1 - tx) + u[o + nx + 1] * tx) * ty;
+    }
+    // Adds a diamond (square turned 45 degrees, corners up and down) wherever a crest is passing.
+    function draw(g) {
+      let any = false;
+      g.beginPath();
+      for (let p = 0; p < pts.length; p += 3) {
+        const x = pts[p], y = pts[p + 1], v = height(x, y);
+        if (!(v > P.th)) continue;
+        any = true;
+        const r = P.size * pts[p + 2] * (0.3 + 0.7 * Math.sqrt(Math.min(1, (v - P.th) / (P.sat - P.th))));   // never dust-sized
+        g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath();
+      }
+      g.fill();
+      return any;
+    }
+    function reset() { u.fill(0); up.fill(0); un.fill(0); }
+    return { push, step, draw, reset, height };
+  }
+
+  const c = document.createElement('canvas');
+  c.setAttribute('aria-hidden', 'true');
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:difference';
+  document.body.appendChild(c);
+  const g = c.getContext('2d');
+  let w = 0, h = 0, dpr = 1, sim = null;
+  const fit = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    sim = createWake(w, h);
+  };
+  fit();
+  addEventListener('resize', fit);
+
+  let px = null, py = 0, pt = 0, running = false, last = 0, acc = 0, idle = 0;
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now; acc += dt;
+    let k = 0;
+    while (acc >= SUB && k < 8) { sim.step(SUB); acc -= SUB; k++; }
+    if (k === 8) acc = 0;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#fff';               // difference blend: black on the white page, white over the black type
+    idle = sim.draw(g) ? 0 : idle + dt;
+    if (idle < 0.4) requestAnimationFrame(frame);
+    else { running = false; sim.reset(); }
+  }
+  addEventListener('pointermove', (e) => {
+    const now = performance.now(), x = e.clientX, y = e.clientY;
+    if (px !== null && now - pt <= 120) {
+      const d = Math.hypot(x - px, y - py);
+      if (d >= 0.5 && d < 300) {
+        sim.push(px, py, x, y, d / (Math.max(now - pt, 1) / 1000));
+        if (!running) { running = true; last = now; acc = 0; idle = 0; requestAnimationFrame(frame); }
+      }
+    }
+    px = x; py = y; pt = now;
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { px = null; });
+})();
+</script>
 </body>
 </html>
