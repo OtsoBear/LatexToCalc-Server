@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>not a page</title>
+<link rel="icon" href="/static/bear.ico">
+<style>
+html { background: #fff; }
+body {
+  margin: 0; box-sizing: border-box;
+  min-height: 100vh; min-height: 100dvh;
+  padding: 4vmin;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: #fff; color: #000;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+nav { display: flex; flex-wrap: wrap; gap: 0.4em 1.8em; font-size: clamp(0.95rem, 1.25vw, 1.2rem); }
+a { color: #000; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+a:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+h1 { margin: 0 0 -0.08em -0.04em; font-size: min(12.5vw, 26vh); font-weight: 700; line-height: 0.92; letter-spacing: -0.05em; }
+h1 span { display: block; white-space: nowrap; }
+@media (max-aspect-ratio: 1/1) {
+  h1 { font-size: 16.5vw; }
+  h1 span { display: inline; white-space: normal; }
+}
+</style>
+</head>
+<body>
+<nav>
+<a href="/">back to the page</a>
+</nav>
+<h1><span>hello, this is </span><span>not a page</span></h1>
+<script src="/static/ripple.js" defer></script>
+</body>
+</html>
