@@ -31,17 +31,12 @@ h1 { margin: 0 0 -0.08em -0.04em; font-size: min(9.4vw, 30vh); font-weight: 700;
 /* Press t: the greeting the way a language model reads it, one highlight per token. */
 .tok h1 { margin: 0; font-size: min(9vw, 30vh); line-height: 1.16; letter-spacing: -0.04em; }
 .tok .w { display: inline-block; white-space: pre; }
-.tok .t { position: relative; }
 .tok .c0 { background: #ddd6ff; }
 .tok .c1 { background: #c6f1d6; }
 .tok .c2 { background: #ffe2b5; }
 .tok .c3 { background: #ffd0d8; }
 .tok .c4 { background: #c5e8ff; }
-.tok .t:hover::after {
-  content: attr(data-id); position: absolute; left: 0; bottom: 100%;
-  font-size: clamp(11px, 0.13em, 15px); font-weight: 400; letter-spacing: 0; line-height: 1;
-  padding: 4px 6px; background: #000; color: #fff; white-space: nowrap;
-}
+.tip { position: fixed; padding: 5px 7px; background: #000; color: #fff; font-size: 13px; line-height: 1; white-space: nowrap; pointer-events: none; }
 .tok .count { display: block; }
 @media (max-aspect-ratio: 1/1) { .tok h1 { font-size: 16vw; line-height: 1.22; } }
 </style>
@@ -55,13 +50,28 @@ h1 { margin: 0 0 -0.08em -0.04em; font-size: min(9.4vw, 30vh); font-weight: 700;
 </nav>
 <div>
 <h1 aria-label="hello im otso veisterä"><span class="w"><span class="t c0" data-id="24912">hello</span></span><span class="w"><span class="t c1" data-id="770"> im</span></span><span class="w"><span class="t c2" data-id="5806"> ot</span><span class="t c3" data-id="786">so</span></span><span class="w"><span class="t c4" data-id="1743"> ve</span><span class="t c0" data-id="1947">ister</span><span class="t c1" data-id="450">ä</span></span></h1>
-<p class="count" title="counted with the o200k_base tokenizer">that was 7 tokens</p>
+<p class="count">that was 7 tokens</p>
 </div>
 <script src="/static/ripple.js" defer></script>
 <script>
+// Press t for the token view. Hovering a token, or the count, says which tokenizer made it.
+const tip = document.createElement('div');
+tip.className = 'tip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true');
+document.body.appendChild(tip);
 addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() === 't' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) document.body.classList.toggle('tok');
+  if (e.key.toLowerCase() !== 't' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  document.body.classList.toggle('tok'); tip.hidden = true;
 });
+addEventListener('pointerover', (e) => {
+  const on = document.body.classList.contains('tok') && e.target.closest && e.target.closest('.t, .count');
+  if (!on) { tip.hidden = true; return; }
+  tip.textContent = on.dataset.id ? 'token ' + on.dataset.id + ' in tiktoken o200k_base' : 'counted with tiktoken o200k_base';
+  tip.hidden = false;
+  const r = on.getBoundingClientRect();   // sit just above it, kept inside the window
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - tip.offsetWidth - 8)) + 'px';
+  tip.style.top = Math.max(8, r.top - tip.offsetHeight) + 'px';
+});
+document.addEventListener('pointerleave', () => { tip.hidden = true; });
 </script>
 </body>
 </html>
