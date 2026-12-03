@@ -50,11 +50,11 @@ h1 { margin: 0 0 -0.08em -0.04em; font-size: min(9.4vw, 30vh); font-weight: 700;
 </nav>
 <div>
 <h1 aria-label="hello im otso veisterä"><span class="w"><span class="t c0" data-id="24912">hello</span></span><span class="w"><span class="t c1" data-id="770"> im</span></span><span class="w"><span class="t c2" data-id="5806"> ot</span><span class="t c3" data-id="786">so</span></span><span class="w"><span class="t c4" data-id="1743"> ve</span><span class="t c0" data-id="1947">ister</span><span class="t c1" data-id="450">ä</span></span></h1>
-<p class="count">that was 7 tokens</p>
+<p class="count">that was 7 <span class="by">tokens</span></p>
 </div>
 <script src="/static/ripple.js" defer></script>
 <script>
-// Press t for the token view. Hovering a token, or the count, says which tokenizer made it.
+// Press t for the token view. Hovering a token shows its id; hovering the word "tokens" says which tokenizer made them.
 const tip = document.createElement('div');
 tip.className = 'tip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true');
 document.body.appendChild(tip);
@@ -63,9 +63,9 @@ addEventListener('keydown', (e) => {
   document.body.classList.toggle('tok'); tip.hidden = true;
 });
 addEventListener('pointerover', (e) => {
-  const on = document.body.classList.contains('tok') && e.target.closest && e.target.closest('.t, .count');
+  const on = document.body.classList.contains('tok') && e.target.closest && e.target.closest('.t, .by');
   if (!on) { tip.hidden = true; return; }
-  tip.textContent = on.dataset.id ? 'token ' + on.dataset.id + ' in tiktoken o200k_base' : 'counted with tiktoken o200k_base';
+  tip.textContent = on.dataset.id || 'tiktoken o200k_base';
   tip.hidden = false;
   const r = on.getBoundingClientRect();   // sit just above it, kept inside the window
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - tip.offsetWidth - 8)) + 'px';
