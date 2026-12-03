@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  hello, you looked. o@tkn.co
+  hello, you looked.
   try pressing t.
 -->
 <html lang="en">
@@ -28,7 +28,6 @@ h1 { margin: 0 0 -0.08em -0.04em; font-size: min(9.4vw, 30vh); font-weight: 700;
 .count { display: none; margin: 0.9em 0 0; font-size: clamp(0.95rem, 1.25vw, 1.2rem); }
 @media (max-aspect-ratio: 1/1) { h1 { font-size: 16.5vw; white-space: normal; } }
 
-/* Press t: the greeting the way a language model reads it, one highlight per token. */
 .tok h1 { margin: 0; font-size: min(9vw, 30vh); line-height: 1.16; letter-spacing: -0.04em; }
 .tok .w { display: inline-block; white-space: pre; }
 .tok .c0 { background: #ddd6ff; }
@@ -54,7 +53,6 @@ h1 { margin: 0 0 -0.08em -0.04em; font-size: min(9.4vw, 30vh); font-weight: 700;
 </div>
 <script src="/static/ripple.js" defer></script>
 <script>
-// Press t for the token view. Hovering a token shows its id; hovering the word "tokens" says which tokenizer made them.
 const tip = document.createElement('div');
 tip.className = 'tip'; tip.hidden = true; tip.setAttribute('aria-hidden', 'true');
 document.body.appendChild(tip);
@@ -67,7 +65,7 @@ addEventListener('pointerover', (e) => {
   if (!on) { tip.hidden = true; return; }
   tip.textContent = on.dataset.id || 'tiktoken o200k_base';
   tip.hidden = false;
-  const r = on.getBoundingClientRect();   // sit just above it, kept inside the window
+  const r = on.getBoundingClientRect();
   tip.style.left = Math.max(8, Math.min(r.left, innerWidth - tip.offsetWidth - 8)) + 'px';
   tip.style.top = Math.max(8, r.top - tip.offsetHeight) + 'px';
 });
