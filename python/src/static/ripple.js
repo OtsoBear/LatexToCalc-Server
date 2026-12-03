@@ -1,35 +1,30 @@
-// The page is a sheet of water. Moving the cursor, typing, or leaving the page
-// alone for a while disturbs the surface, and a damped wave equation carries the
-// ripples outward. Diamonds sit at fixed, scattered spots and only show while a
-// wave crest is passing through them, so what moves is the wave, not the
-// diamonds. A click leaves a small mark of its own on top.
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const P = {
-    c: 520,       // wave speed, px/s
-    fade: 4.5,    // damping per second (bigger = ripples die sooner)
-    push: 0.3,    // how hard the moving cursor pushes the surface
-    gap: 17,      // px between diamond spots (bigger = sparser)
-    keep: 0.65,   // share of spots that actually hold a diamond
-    size: 4.5,    // biggest diamond, centre to corner, px
-    th: 0.3,      // wave height at which a diamond appears
-    sat: 0.9,     // wave height at which it reaches full size
-    key: 4.5,          // height of the bump a key press makes
-    rain: 5,           // height of the bump an idle raindrop makes
-    idle: 10,          // seconds without input before the first raindrop
-    rainEvery: 30,     // seconds between raindrops
-    rainSpeed: 0.7,    // raindrop ripples play at this share of normal speed
-    clickReach: 46,    // px each of the four click diamonds travels
-    clickSize: 4.4,    // their size as they set off, centre to corner, px
-    clickTime: 0.55,   // seconds the click mark lasts
+    c: 520,
+    fade: 4.5,
+    push: 0.3,
+    gap: 17,
+    keep: 0.65,
+    size: 4.5,
+    th: 0.3,
+    sat: 0.9,
+    key: 4.5,
+    rain: 5,
+    idle: 10,
+    rainEvery: 30,
+    rainSpeed: 0.7,
+    clickReach: 46,
+    clickSize: 4.4,
+    clickTime: 0.55,
   };
-  const CELL = 8, SUB = 1 / 120;   // simulation cell in px, simulation time step in s
+  const CELL = 8, SUB = 1 / 120;
 
   function createWake(w, h) {
     const s = CELL, nx = Math.ceil(w / s) + 3, ny = Math.ceil(h / s) + 3, n = nx * ny;
     let u = new Float32Array(n), up = new Float32Array(n), un = new Float32Array(n);
-    const edge = new Float32Array(n);   // soaks up waves at the border so they do not bounce back
+    const edge = new Float32Array(n);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const d = Math.min(i, j, nx - 1 - i, ny - 1 - j);
       edge[j * nx + i] = d >= 6 ? 1 : 0.8 + 0.2 * (d / 6);
@@ -38,12 +33,11 @@
     for (let y = P.gap / 2; y < h; y += P.gap) for (let x = P.gap / 2; x < w; x += P.gap) {
       if (Math.random() > P.keep) continue;
       const jx = x + (Math.random() - 0.5) * P.gap * 0.9, jy = y + (Math.random() - 0.5) * P.gap * 0.9;
-      pts.push(Math.min(w - 1, Math.max(0, jx)), Math.min(h - 1, Math.max(0, jy)), 0.6 + Math.random() * 0.6);   // keep every spot on the grid
+      pts.push(Math.min(w - 1, Math.max(0, jx)), Math.min(h - 1, Math.max(0, jy)), 0.6 + Math.random() * 0.6);
     }
-    const later = [];   // the second and third ring of each drop, waiting for their moment
+    const later = [];
     let clock = 0;
 
-    // Raise the surface in a smooth bump. Sharp bumps leave grid noise behind the wave.
     function bump(x, y, amt, reach) {
       const cx = x / s + 1, cy = y / s + 1, i0 = Math.round(cx), j0 = Math.round(cy);
       for (let j = j0 - reach; j <= j0 + reach; j++) for (let i = i0 - reach; i <= i0 + reach; i++) {
@@ -52,15 +46,11 @@
         u[j * nx + i] += v; up[j * nx + i] += v;
       }
     }
-    // The cursor raises the surface along the segment it just covered. A hand moving
-    // slower than the waves spreads its push in every direction, so it gets a
-    // stronger push to stay visible.
     function push(x0, y0, x1, y1, speed) {
       const d = Math.hypot(x1 - x0, y1 - y0), k = Math.max(1, Math.ceil(d / (s * 0.5)));
       const amt = P.push * Math.min(3, Math.max(1, P.c / Math.max(speed, 1))) * d / k / s;
       for (let m = 1; m <= k; m++) bump(x0 + (x1 - x0) * m / k, y0 + (y1 - y0) * m / k, amt, 4);
     }
-    // A drop: one bump for one ring, plus two weaker ones right after for three rings.
     function drop(x, y, amp, rings) {
       bump(x, y, amp, 5);
       if (rings === 3) later.push({ x, y, amp: amp * 0.6, at: clock + 0.12 }, { x, y, amp: amp * 0.35, at: clock + 0.24 });
@@ -84,7 +74,6 @@
       const fx = x / s + 1, fy = y / s + 1, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j, o = j * nx + i;
       return (u[o] * (1 - tx) + u[o + 1] * tx) * (1 - ty) + (u[o + nx] * (1 - tx) + u[o + nx + 1] * tx) * ty;
     }
-    // Adds a diamond (square turned 45 degrees, corners up and down) wherever a crest is passing.
     function draw(g) {
       let any = false;
       g.beginPath();
@@ -92,7 +81,7 @@
         const x = pts[p], y = pts[p + 1], v = height(x, y);
         if (!(v > P.th)) continue;
         any = true;
-        const r = P.size * pts[p + 2] * (0.3 + 0.7 * Math.sqrt(Math.min(1, (v - P.th) / (P.sat - P.th))));   // never dust-sized
+        const r = P.size * pts[p + 2] * (0.3 + 0.7 * Math.sqrt(Math.min(1, (v - P.th) / (P.sat - P.th))));
         g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath();
       }
       g.fill();
@@ -107,7 +96,7 @@
   c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:difference';
   document.body.appendChild(c);
   const g = c.getContext('2d');
-  let w = 0, h = 0, dpr = 1, sim = null, rainSim = null;   // rain gets its own surface so it can run slower
+  let w = 0, h = 0, dpr = 1, sim = null, rainSim = null;
   const fit = () => {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = innerWidth; h = innerHeight;
@@ -117,8 +106,6 @@
   fit();
   addEventListener('resize', fit);
 
-  // The click mark is drawn straight onto the page, not through the water:
-  // four diamonds sliding apart in a plus shape, quick at first, slowing and shrinking.
   const marks = [];
   function diamond(x, y, r) { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }
   function drawMarks(dt) {
@@ -144,7 +131,7 @@
     if (k === 8) acc = 0;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    g.fillStyle = '#fff';               // difference blend: black on the white page, white over the black type
+    g.fillStyle = '#fff';
     const moving = sim.draw(g), raining = rainSim.draw(g), marking = drawMarks(dt);
     still = moving || raining || marking ? 0 : still + dt;
     if (still < 0.4) requestAnimationFrame(frame);
@@ -156,7 +143,6 @@
     requestAnimationFrame(frame);
   }
 
-  // Dragging a hand through the water.
   addEventListener('pointermove', (e) => {
     const now = performance.now(), x = e.clientX, y = e.clientY;
     if (px !== null && now - pt <= 120) {
@@ -167,14 +153,12 @@
   }, { passive: true });
   document.addEventListener('pointerleave', () => { px = null; });
 
-  // A click throws four diamonds out in a plus shape.
   addEventListener('pointerdown', (e) => {
     active = performance.now();
     marks.push({ x: e.clientX, y: e.clientY, age: 0 });
     wake();
   }, { passive: true });
 
-  // Typing drops a small stone where that key sits on a keyboard laid over the page: one little ring.
   const ROWS = ['`1234567890-=', 'qwertyuiop[]', "asdfghjkl;'", 'zxcvbnm,./'];
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
@@ -190,10 +174,9 @@
     wake();
   });
 
-  // Left alone for a while, it starts to rain: one slow drop every so often.
   let rained = -Infinity;
   setInterval(() => {
-    const now = performance.now(), stalled = running && now - last > 500;   // frames paused, e.g. window covered
+    const now = performance.now(), stalled = running && now - last > 500;
     if (document.hidden || stalled || now - active < P.idle * 1000 || now - rained < P.rainEvery * 1000) return;
     rained = now;
     rainSim.drop((0.08 + 0.84 * Math.random()) * w, (0.1 + 0.8 * Math.random()) * h, P.rain, 3);
